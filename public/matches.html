@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matches - DR AIT Lost & Found</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="logo">🔍 DR AIT Lost & Found</div>
+      <ul class="nav-links">
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/items.html">Browse</a></li>
+        <li><a href="/my-reports.html">My Reports</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container">
+      <h1>My Matches</h1>
+
+      <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body">
+          <div class="grid grid-3" style="gap: 1rem;">
+            <div class="form-group" style="margin: 0;">
+              <label for="stateFilter">Status</label>
+              <select id="stateFilter">
+                <option value="">All</option>
+                <option value="suggested">Suggested</option>
+                <option value="approved">Approved</option>
+                <option value="notified">Notified</option>
+                <option value="handover_pending">Handover Pending</option>
+                <option value="returned">Returned</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="searchInput">Search</label>
+              <input type="text" id="searchInput" placeholder="Search matches...">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="matchesContainer" class="grid grid-2">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 DR Ambedkar Institute of Technology, Bengaluru. All rights reserved.</p>
+  </footer>
+
+  <script type="module">
+    import { requireAuth, getCurrentUser } from '/js/auth.js';
+    import { getMatches, getItem } from '/js/api.js';
+
+    requireAuth();
+
+    const matchesContainer = document.getElementById('matchesContainer');
+    const stateFilter = document.getElementById('stateFilter');
+    const searchInput = document.getElementById('searchInput');
+    let allMatches = [];
+
+    async function loadMatches() {
+      try {
+        matchesContainer.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+
+        const user = getCurrentUser();
+        const matches = await getMatches({});
+
+        // Filter to only matches involving this user
+        allMatches = [];
+        for (const match of matches) {
+          const lostItem = await getItem(match.lostId);
+          const foundItem = await getItem(match.foundId);
+
+          if (lostItem.postedBy === user.uid || foundItem.postedBy === user.uid) {
+            allMatches.push({ ...match, lostItem, foundItem });
+          }
+        }
+
+        renderMatches();
+      } catch (error) {
+        console.error('Error loading matches:', error);
+        matchesContainer.innerHTML = '<div class="alert alert-danger">Error loading matches</div>';
+      }
+    }
+
+    function renderMatches() {
+      const state = stateFilter.value;
+      const search = searchInput.value.toLowerCase();
+
+      const filtered = allMatches.filter(match => {
+        const matchesState = !state || match.state === state;
+        const matchesSearch = !search || 
+          match.id.toLowerCase().includes(search) ||
+          match.lostItem.title.toLowerCase().includes(search) ||
+          match.foundItem.title.toLowerCase().includes(search);
+        return matchesState && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        matchesContainer.innerHTML = '<div class="alert alert-info">No matches found</div>';
+        return;
+      }
+
+      matchesContainer.innerHTML = '';
+      filtered.forEach(match => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const scorePercent = Math.round(match.score * 100);
+        const stateLabel = {
+          'suggested': 'Suggested',
+          'approved': 'Approved',
+          'notified': 'Notified',
+          'handover_pending': 'Handover Pending',
+          'returned': 'Returned',
+          'closed': 'Closed',
+        }[match.state] || match.state;
+
+        const stateBadge = {
+          'suggested': 'badge-warning',
+          'approved': 'badge-success',
+          'notified': 'badge-success',
+          'handover_pending': 'badge-primary',
+          'returned': 'badge-success',
+          'closed': 'badge-danger',
+        }[match.state] || 'badge-primary';
+
+        card.innerHTML = `
+          <div class="card-header flex-between">
+            <div>
+              <h3 class="card-title">Match #${match.id}</h3>
+              <p class="text-light">Score: ${scorePercent}%</p>
+            </div>
+            <span class="badge ${stateBadge}">${stateLabel}</span>
+          </div>
+          <div class="card-body">
+            <p><strong>Lost:</strong> ${match.lostItem.title}</p>
+            <p><strong>Found:</strong> ${match.foundItem.title}</p>
+          </div>
+          <div class="card-footer">
+            <a href="/match.html?id=${match.id}" class="btn btn-primary btn-small">View Details</a>
+          </div>
+        `;
+        matchesContainer.appendChild(card);
+      });
+    }
+
+    stateFilter.addEventListener('change', renderMatches);
+    searchInput.addEventListener('input', renderMatches);
+
+    loadMatches();
+  </script>
+</body>
+</html>

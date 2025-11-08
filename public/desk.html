@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desk - DR AIT Lost & Found</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="logo">🔍 DR AIT Lost & Found</div>
+      <ul class="nav-links">
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/desk.html">Desk</a></li>
+        <li><a href="/admin.html">Admin</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container">
+      <h1>Desk - Handover Management</h1>
+
+      <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body">
+          <input type="text" id="searchInput" placeholder="Search by match ID or item ID..." style="width: 100%;">
+        </div>
+      </div>
+
+      <div id="matchesContainer" class="grid grid-2">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 DR Ambedkar Institute of Technology, Bengaluru. All rights reserved.</p>
+  </footer>
+
+  <script type="module" src="/js/desk.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - DR AIT Lost & Found</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="logo">🔍 DR AIT Lost & Found</div>
+      <ul class="nav-links">
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/items.html">Browse</a></li>
+        <li><a href="/my-reports.html">My Reports</a></li>
+        <li id="adminLink" class="hidden"><a href="/admin.html">Admin</a></li>
+        <li id="deskLink" class="hidden"><a href="/desk.html">Desk</a></li>
+        <li class="user-menu">
+          <button class="user-menu-toggle" id="userMenuBtn">👤 Menu</button>
+          <div class="user-menu-dropdown" id="userMenuDropdown">
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/my-reports.html">My Reports</a>
+            <button onclick="logout()">Sign Out</button>
+          </div>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container">
+      <h1>Welcome to DR AIT Lost & Found</h1>
+      <p class="text-light">Help reunite lost items with their owners</p>
+
+      <div class="quick-actions" style="margin: 2rem 0;">
+        <a href="/report.html?type=lost" class="action-btn">
+          <div class="action-icon">❌</div>
+          <div>Report Lost Item</div>
+        </a>
+        <a href="/report.html?type=found" class="action-btn">
+          <div class="action-icon">✅</div>
+          <div>Report Found Item</div>
+        </a>
+        <a href="/items.html" class="action-btn">
+          <div class="action-icon">🔍</div>
+          <div>Browse Items</div>
+        </a>
+        <a href="/my-reports.html" class="action-btn">
+          <div class="action-icon">📋</div>
+          <div>My Reports</div>
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Recent Activity</h2>
+        </div>
+        <div class="card-body">
+          <div id="recentActivity" class="loading">
+            <div class="spinner"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 DR Ambedkar Institute of Technology, Bengaluru. All rights reserved.</p>
+  </footer>
+
+  <script type="module">
+    import { requireAuth, logout as authLogout, isAdmin, isDesk, getCurrentUser } from '/js/auth.js';
+    import { getItemsByUser } from '/js/api.js';
+
+    requireAuth();
+
+    window.logout = async function() {
+      if (confirm('Sign out?')) {
+        await authLogout();
+        window.location.href = '/';
+      }
+    };
+
+    // Setup user menu
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    const userMenuDropdown = document.getElementById('userMenuDropdown');
+
+    userMenuBtn.addEventListener('click', () => {
+      userMenuDropdown.classList.toggle('active');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.user-menu')) {
+        userMenuDropdown.classList.remove('active');
+      }
+    });
+
+    // Setup admin/desk links
+    (async () => {
+      const admin = await isAdmin();
+      const desk = await isDesk();
+
+      if (admin) {
+        document.getElementById('adminLink').classList.remove('hidden');
+      }
+      if (desk) {
+        document.getElementById('deskLink').classList.remove('hidden');
+      }
+    })();
+
+    // Load recent activity
+    async function loadRecentActivity() {
+      try {
+        const user = getCurrentUser();
+        const items = await getItemsByUser(user.uid);
+        const recent = items.slice(0, 5);
+
+        const container = document.getElementById('recentActivity');
+        if (recent.length === 0) {
+          container.innerHTML = '<p class="text-light">No recent activity</p>';
+          return;
+        }
+
+        container.innerHTML = '';
+        recent.forEach(item => {
+          const div = document.createElement('div');
+          div.style.padding = '1rem';
+          div.style.borderBottom = '1px solid var(--border)';
+          div.innerHTML = `
+            <p style="margin: 0;">
+              <strong>${item.title}</strong>
+              <span class="badge badge-primary" style="margin-left: 0.5rem;">${item.type}</span>
+            </p>
+            <p class="text-light" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
+              ${item.building} • ${new Date(item.createdAt.toDate()).toLocaleDateString()}
+            </p>
+          `;
+          container.appendChild(div);
+        });
+      } catch (error) {
+        console.error('Error loading recent activity:', error);
+      }
+    }
+
+    loadRecentActivity();
+  </script>
+</body>
+</html>

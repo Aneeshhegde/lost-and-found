@@ -1,0 +1,33 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper functions
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function isDraitEmail() {
+      return request.auth.token.email.matches('.*@drait\\.edu\\.in$');
+    }
+
+    function isValidMime() {
+      return request.resource.contentType in ['image/jpeg', 'image/png'];
+    }
+
+    function isValidSize() {
+      return request.resource.size <= 5 * 1024 * 1024; // 5MB
+    }
+
+    // Item photos
+    match /items/{itemId}/{allPaths=**} {
+      allow read: if isAuth() && isDraitEmail();
+      allow write: if isAuth() && isDraitEmail() && isValidMime() && isValidSize();
+    }
+
+    // User profile photos
+    match /users/{uid}/{allPaths=**} {
+      allow read: if isAuth() && isDraitEmail();
+      allow write: if isAuth() && isDraitEmail() && request.auth.uid == uid && isValidMime() && isValidSize();
+    }
+  }
+}

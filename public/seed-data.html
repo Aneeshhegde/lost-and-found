@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seed Dummy Data - DR AIT Lost & Found</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 12px;
+      padding: 40px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 15px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+    }
+
+    .btn-secondary:hover {
+      box-shadow: 0 5px 20px rgba(108, 117, 125, 0.4);
+    }
+
+    .log {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 20px;
+      max-height: 300px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+    }
+
+    .log-item {
+      padding: 5px 0;
+      border-bottom: 1px solid #e9ecef;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+    }
+
+    .success {
+      color: #28a745;
+    }
+
+    .error {
+      color: #dc3545;
+    }
+
+    .info {
+      color: #17a2b8;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .stat-card {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 32px;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .stat-label {
+      color: #666;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌱 Seed Dummy Data</h1>
+    <p>Add sample lost and found items to your database for testing.</p>
+
+    <button id="seedBtn" class="btn">
+      Add 14 Dummy Items
+    </button>
+
+    <button id="clearBtn" class="btn btn-secondary">
+      Clear All Items
+    </button>
+
+    <button id="backBtn" class="btn btn-secondary" onclick="window.location.href='/dashboard.html'">
+      Back to Dashboard
+    </button>
+
+    <div class="stats" id="stats" style="display: none;">
+      <div class="stat-card">
+        <div class="stat-number" id="lostCount">0</div>
+        <div class="stat-label">Lost Items</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="foundCount">0</div>
+        <div class="stat-label">Found Items</div>
+      </div>
+    </div>
+
+    <div class="log" id="log"></div>
+  </div>
+
+  <script type="module">
+    import { auth, db } from './js/firebase.js';
+    import { collection, addDoc, getDocs, deleteDoc, Timestamp } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js';
+
+    const seedBtn = document.getElementById('seedBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const logDiv = document.getElementById('log');
+    const statsDiv = document.getElementById('stats');
+    const lostCountEl = document.getElementById('lostCount');
+    const foundCountEl = document.getElementById('foundCount');
+
+    let currentUser = null;
+
+    // Wait for auth
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (!user) {
+        addLog('Please log in first!', 'error');
+        seedBtn.disabled = true;
+        clearBtn.disabled = true;
+      }
+    });
+
+    function addLog(message, type = 'info') {
+      const logItem = document.createElement('div');
+      logItem.className = `log-item ${type}`;
+      logItem.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+      logDiv.appendChild(logItem);
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    const dummyItems = [
+      // Lost Items
+      {
+        type: 'lost',
+        title: 'Blue Backpack',
+        category: 'Bag',
+        description: 'Navy blue backpack with laptop compartment. Has a small tear on the left strap. Contains important documents.',
+        building: 'LIB',
+        room: '201',
+        occurredAt: new Date('2024-11-07T10:30:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'lost',
+        title: 'Student ID Card',
+        category: 'ID Card',
+        description: 'Student ID card with name "Rahul Sharma". Lost near the canteen area.',
+        building: 'CANTEEN',
+        room: '',
+        occurredAt: new Date('2024-11-06T14:15:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'lost',
+        title: 'Black Wallet',
+        category: 'Wallet',
+        description: 'Black leather wallet with college ID and some cash. Lost in CS Block.',
+        building: 'CS',
+        room: '305',
+        occurredAt: new Date('2024-11-05T16:45:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'lost',
+        title: 'Red Water Bottle',
+        category: 'Others',
+        description: 'Red stainless steel water bottle with stickers. Lost in sports complex.',
+        building: 'SPORTS',
+        room: '',
+        occurredAt: new Date('2024-11-04T09:00:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'lost',
+        title: 'Engineering Textbook',
+        category: 'Book',
+        description: 'Engineering Mathematics textbook by RK Jain. Has my name written inside.',
+        building: 'ECE',
+        room: '102',
+        occurredAt: new Date('2024-11-03T11:30:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'lost',
+        title: 'Silver Laptop',
+        category: 'Laptop',
+        description: 'Dell Inspiron 15 silver laptop. Lost in library study area.',
+        building: 'LIB',
+        room: '301',
+        occurredAt: new Date('2024-11-02T15:20:00'),
+        status: 'pending',
+        photos: [],
+      },
+
+      // Found Items
+      {
+        type: 'found',
+        title: 'iPhone 13',
+        category: 'Phone',
+        description: 'Black iPhone 13 with cracked screen protector. Found near parking area.',
+        building: 'PARKING',
+        room: '',
+        occurredAt: new Date('2024-11-07T08:00:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'found',
+        title: 'Set of Keys',
+        category: 'Keys',
+        description: 'Bunch of keys with blue keychain. Found in Mechanical Block corridor.',
+        building: 'MECH',
+        room: '',
+        occurredAt: new Date('2024-11-06T12:30:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'found',
+        title: 'Grey Hoodie',
+        category: 'Others',
+        description: 'Grey hoodie with DRAIT logo. Found in auditorium.',
+        building: 'AUDIT',
+        room: '',
+        occurredAt: new Date('2024-11-05T18:00:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'found',
+        title: 'Calculator',
+        category: 'Others',
+        description: 'Scientific calculator Casio fx-991ES. Found in exam section.',
+        building: 'EXAM',
+        room: '101',
+        occurredAt: new Date('2024-11-04T13:45:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'found',
+        title: 'Notebook',
+        category: 'Book',
+        description: 'Blue notebook with physics notes. Found in Civil Block.',
+        building: 'CIVIL',
+        room: '204',
+        occurredAt: new Date('2024-11-03T10:15:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'found',
+        title: 'Headphones',
+        category: 'Others',
+        description: 'Black wireless headphones (Sony). Found in canteen.',
+        building: 'CANTEEN',
+        room: '',
+        occurredAt: new Date('2024-11-02T17:30:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'found',
+        title: 'Umbrella',
+        category: 'Others',
+        description: 'Black umbrella with wooden handle. Found near admin block.',
+        building: 'ADMIN',
+        room: '',
+        occurredAt: new Date('2024-11-01T16:00:00'),
+        status: 'pending',
+        photos: [],
+      },
+      {
+        type: 'found',
+        title: 'Glasses',
+        category: 'Others',
+        description: 'Black frame prescription glasses in brown case. Found in workshop.',
+        building: 'WORKSHOP',
+        room: '',
+        occurredAt: new Date('2024-10-31T14:20:00'),
+        status: 'pending',
+        photos: [],
+      },
+    ];
+
+    seedBtn.addEventListener('click', async () => {
+      if (!currentUser) {
+        addLog('Please log in first!', 'error');
+        return;
+      }
+
+      seedBtn.disabled = true;
+      seedBtn.innerHTML = '<span class="spinner"></span> Adding items...';
+      logDiv.innerHTML = '';
+
+      let lostCount = 0;
+      let foundCount = 0;
+
+      try {
+        addLog('Starting to add dummy items...', 'info');
+
+        for (const item of dummyItems) {
+          const itemData = {
+            ...item,
+            postedBy: currentUser.uid,
+            createdAt: Timestamp.now(),
+          };
+
+          await addDoc(collection(db, 'items'), itemData);
+
+          if (item.type === 'lost') {
+            lostCount++;
+            addLog(`✓ Lost: ${item.title} (${item.building})`, 'success');
+          } else {
+            foundCount++;
+            addLog(`✓ Found: ${item.title} (${item.building})`, 'success');
+          }
+        }
+
+        addLog(`✅ Successfully added ${dummyItems.length} items!`, 'success');
+        addLog(`   - Lost items: ${lostCount}`, 'info');
+        addLog(`   - Found items: ${foundCount}`, 'info');
+
+        statsDiv.style.display = 'grid';
+        lostCountEl.textContent = lostCount;
+        foundCountEl.textContent = foundCount;
+
+      } catch (error) {
+        console.error('Error seeding items:', error);
+        addLog(`❌ Error: ${error.message}`, 'error');
+      } finally {
+        seedBtn.disabled = false;
+        seedBtn.innerHTML = 'Add 14 Dummy Items';
+      }
+    });
+
+    clearBtn.addEventListener('click', async () => {
+      if (!currentUser) {
+        addLog('Please log in first!', 'error');
+        return;
+      }
+
+      if (!confirm('Are you sure you want to delete ALL items? This cannot be undone!')) {
+        return;
+      }
+
+      clearBtn.disabled = true;
+      clearBtn.innerHTML = '<span class="spinner"></span> Clearing...';
+      logDiv.innerHTML = '';
+
+      try {
+        addLog('Fetching all items...', 'info');
+        const snapshot = await getDocs(collection(db, 'items'));
+        
+        addLog(`Found ${snapshot.size} items to delete`, 'info');
+
+        for (const doc of snapshot.docs) {
+          await deleteDoc(doc.ref);
+          addLog(`✓ Deleted: ${doc.data().title}`, 'success');
+        }
+
+        addLog(`✅ Successfully deleted ${snapshot.size} items!`, 'success');
+        statsDiv.style.display = 'none';
+
+      } catch (error) {
+        console.error('Error clearing items:', error);
+        addLog(`❌ Error: ${error.message}`, 'error');
+      } finally {
+        clearBtn.disabled = false;
+        clearBtn.innerHTML = 'Clear All Items';
+      }
+    });
+  </script>
+</body>
+</html>

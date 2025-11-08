@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DR AIT Lost & Found</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="logo">🔍 DR AIT Lost & Found</div>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <div class="auth-container" style="min-height: auto; background: transparent; padding: 2rem 0;">
+      <div class="auth-box">
+        <h1>Welcome to DR AIT Lost & Found</h1>
+        <p style="text-align: center; margin-bottom: 2rem; color: var(--text-light);">
+          Sign in with your @drait.edu.in email to report lost or found items
+        </p>
+
+        <div id="authError" class="alert alert-danger hidden"></div>
+
+        <button id="googleSignIn" class="btn btn-primary btn-block" style="margin-bottom: 1rem;">
+          <span style="margin-right: 0.5rem;">🔐</span> Sign in with Google
+        </button>
+
+        <div class="auth-divider">
+          <span>OR</span>
+        </div>
+
+        <div class="form-group">
+          <label for="emailInput">Email Address</label>
+          <input type="email" id="emailInput" placeholder="your.name@drait.edu.in" required>
+        </div>
+
+        <button id="emailSignIn" class="btn btn-outline btn-block" style="margin-bottom: 1rem;">
+          Sign in with Email Link
+        </button>
+
+        <p style="text-align: center; font-size: 0.875rem; color: var(--text-light); margin-top: 1rem;">
+          Only @drait.edu.in emails are allowed
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 DR Ambedkar Institute of Technology, Bengaluru. All rights reserved.</p>
+  </footer>
+
+  <script type="module">
+    import { auth } from './js/firebase.js';
+    import {
+      signInWithPopup,
+      GoogleAuthProvider,
+      sendSignInLinkToEmail,
+      isSignInWithEmailLink,
+      signInWithEmailLink,
+      signOut
+    } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js';
+
+    const googleSignInBtn = document.getElementById('googleSignIn');
+    const emailSignInBtn = document.getElementById('emailSignIn');
+    const emailInput = document.getElementById('emailInput');
+    const authError = document.getElementById('authError');
+    const DRAIT_DOMAIN = '@drait.edu.in';
+
+    // Mark that we're on login page to prevent redirects
+    sessionStorage.setItem('onLoginPage', 'true');
+
+    // Check if this is an email sign-in link
+    if (isSignInWithEmailLink(auth, window.location.href)) {
+      const email = window.localStorage.getItem('emailForSignIn');
+      if (email) {
+        emailSignInBtn.innerHTML = '<span class="spinner"></span> Signing in...';
+        signInWithEmailLink(auth, email, window.location.href)
+          .then(() => {
+            window.localStorage.removeItem('emailForSignIn');
+            sessionStorage.removeItem('onLoginPage');
+            window.location.replace('/dashboard.html');
+          })
+          .catch((error) => {
+            console.error('Email sign-in error:', error);
+            authError.textContent = 'Sign-in failed. Please try again.';
+            authError.classList.remove('hidden');
+            emailSignInBtn.innerHTML = 'Sign in with Email Link';
+          });
+      }
+    }
+
+    // Google Sign-In
+    googleSignInBtn.addEventListener('click', async () => {
+      try {
+        authError.classList.add('hidden');
+        googleSignInBtn.disabled = true;
+        googleSignInBtn.innerHTML = '<span class="spinner"></span> Signing in...';
+
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ hd: 'drait.edu.in' });
+        
+        const result = await signInWithPopup(auth, provider);
+        
+        // Verify domain
+        if (!result.user.email.endsWith(DRAIT_DOMAIN)) {
+          await signOut(auth);
+          throw new Error(`Only ${DRAIT_DOMAIN} emails are allowed`);
+        }
+        
+        // Remove login page marker and redirect
+        sessionStorage.removeItem('onLoginPage');
+        window.location.replace('/dashboard.html');
+      } catch (error) {
+        console.error('Google sign-in error:', error);
+        
+        if (error.code === 'auth/popup-closed-by-user') {
+          authError.textContent = 'Sign-in popup was closed.';
+        } else {
+          authError.textContent = error.message || 'Sign-in failed. Please try again.';
+        }
+        
+        authError.classList.remove('hidden');
+        googleSignInBtn.disabled = false;
+        googleSignInBtn.innerHTML = '<span style="margin-right: 0.5rem;">🔐</span> Sign in with Google';
+      }
+    });
+
+    // Email Sign-In
+    emailSignInBtn.addEventListener('click', async () => {
+      const email = emailInput.value.trim();
+      
+      if (!email) {
+        authError.textContent = 'Please enter your email address';
+        authError.classList.remove('hidden');
+        return;
+      }
+
+      if (!email.endsWith(DRAIT_DOMAIN)) {
+        authError.textContent = `Only ${DRAIT_DOMAIN} emails are allowed`;
+        authError.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        authError.classList.add('hidden');
+        emailSignInBtn.disabled = true;
+        emailSignInBtn.innerHTML = '<span class="spinner"></span> Sending link...';
+
+        const actionCodeSettings = {
+          url: window.location.origin + '/',
+          handleCodeInApp: true,
+        };
+
+        await sendSignInLinkToEmail(auth, email, actionCodeSettings);
+        window.localStorage.setItem('emailForSignIn', email);
+        
+        alert('Sign-in link sent to ' + email + '. Check your email!');
+        emailInput.value = '';
+      } catch (error) {
+        console.error('Email sign-in error:', error);
+        authError.textContent = error.message || 'Failed to send sign-in link.';
+        authError.classList.remove('hidden');
+      } finally {
+        emailSignInBtn.disabled = false;
+        emailSignInBtn.innerHTML = 'Sign in with Email Link';
+      }
+    });
+
+    // Enter key handler
+    emailInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        emailSignInBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>

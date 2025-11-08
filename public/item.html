@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Item Details - DR AIT Lost & Found</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="logo">🔍 DR AIT Lost & Found</div>
+      <ul class="nav-links">
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/items.html">Browse</a></li>
+        <li><a href="/my-reports.html">My Reports</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container" style="max-width: 900px;">
+      <div id="itemContainer" class="loading">
+        <div class="spinner"></div>
+      </div>
+
+      <h2 style="margin-top: 2rem;">Suggested Matches</h2>
+      <div id="matchesContainer" class="grid grid-2">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 DR Ambedkar Institute of Technology, Bengaluru. All rights reserved.</p>
+  </footer>
+
+  <script type="module" src="/js/item.js"></script>
+</body>
+</html>

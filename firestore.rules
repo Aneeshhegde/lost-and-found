@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function isDraitEmail() {
+      return request.auth.token.email.matches('.*@drait\\.edu\\.in$');
+    }
+
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isDesk() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'desk';
+    }
+
+    function isOwner(uid) {
+      return request.auth.uid == uid;
+    }
+
+    // Users collection
+    match /users/{uid} {
+      allow read: if isAuth() && isDraitEmail() && (isOwner(uid) || isAdmin());
+      allow create: if isAuth() && isDraitEmail() && isOwner(uid);
+      allow update: if isAuth() && isDraitEmail() && (isOwner(uid) || isAdmin());
+    }
+
+    // Buildings collection
+    match /buildings/{code} {
+      allow read: if isAuth() && isDraitEmail();
+      allow write: if isAuth() && isDraitEmail() && isAdmin();
+    }
+
+    // Items collection
+    match /items/{itemId} {
+      allow read: if isAuth() && isDraitEmail();
+      allow create: if isAuth() && isDraitEmail() && request.resource.data.postedBy == request.auth.uid;
+      allow update: if isAuth() && isDraitEmail() && (
+        (isOwner(resource.data.postedBy) && resource.data.status != 'returned') ||
+        isAdmin()
+      );
+      allow delete: if isAuth() && isDraitEmail() && isAdmin();
+    }
+
+    // Matches collection
+    match /matches/{matchId} {
+      allow read: if isAuth() && isDraitEmail() && (
+        isAdmin() ||
+        request.auth.uid == get(/databases/$(database)/documents/items/$(resource.data.lostId)).data.postedBy ||
+        request.auth.uid == get(/databases/$(database)/documents/items/$(resource.data.foundId)).data.postedBy
+      );
+      allow create: if isAuth() && isDraitEmail() && isAdmin();
+      allow update: if isAuth() && isDraitEmail() && isAdmin();
+    }
+
+    // Chats subcollection (under matches)
+    match /matches/{matchId}/messages/{messageId} {
+      allow read: if isAuth() && isDraitEmail() && (
+        isAdmin() ||
+        request.auth.uid == get(/databases/$(database)/documents/items/$(get(/databases/$(database)/documents/matches/$(matchId)).data.lostId)).data.postedBy ||
+        request.auth.uid == get(/databases/$(database)/documents/items/$(get(/databases/$(database)/documents/matches/$(matchId)).data.foundId)).data.postedBy
+      );
+      allow create: if isAuth() && isDraitEmail() && (
+        request.auth.uid == get(/databases/$(database)/documents/items/$(get(/databases/$(database)/documents/matches/$(matchId)).data.lostId)).data.postedBy ||
+        request.auth.uid == get(/databases/$(database)/documents/items/$(get(/databases/$(database)/documents/matches/$(matchId)).data.foundId)).data.postedBy
+      ) && get(/databases/$(database)/documents/matches/$(matchId)).data.state == 'approved';
+    }
+
+    // Audit logs
+    match /auditLogs/{logId} {
+      allow read: if isAuth() && isDraitEmail() && isAdmin();
+      allow create: if isAuth() && isDraitEmail() && isAdmin();
+    }
+  }
+}

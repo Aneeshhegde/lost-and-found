@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Item - DR AIT Lost & Found</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="logo">🔍 DR AIT Lost & Found</div>
+      <ul class="nav-links">
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/items.html">Browse</a></li>
+        <li><a href="/my-reports.html">My Reports</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container" style="max-width: 600px;">
+      <h1>Report an Item</h1>
+
+      <form id="reportForm" class="card">
+        <div class="form-group">
+          <label for="type">Item Type *</label>
+          <select id="type" name="type" required>
+            <option value="">Select type...</option>
+            <option value="lost">Lost</option>
+            <option value="found">Found</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="title">Item Title *</label>
+          <input type="text" id="title" name="title" placeholder="e.g., Blue Backpack" required>
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category *</label>
+          <select id="category" name="category" required>
+            <option value="">Select category...</option>
+            <option value="ID Card">ID Card</option>
+            <option value="Book">Book</option>
+            <option value="Bag">Bag</option>
+            <option value="Phone">Phone</option>
+            <option value="Laptop">Laptop</option>
+            <option value="Wallet">Wallet</option>
+            <option value="Keys">Keys</option>
+            <option value="Others">Others</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description *</label>
+          <textarea id="description" name="description" placeholder="Describe the item in detail..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="building">Building *</label>
+          <select id="building" name="building" required>
+            <option value="">Select building...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="room">Room Number</label>
+          <input type="text" id="room" name="room" placeholder="e.g., 108">
+        </div>
+
+        <div class="form-group">
+          <label for="occurredAt">Date & Time *</label>
+          <input type="datetime-local" id="occurredAt" name="occurredAt" required>
+        </div>
+
+        <div class="form-group">
+          <label>Photos (optional)</label>
+          <div id="photoUploadArea" class="photo-upload">
+            <p>📸 Click or drag photos here</p>
+            <p class="text-light" style="font-size: 0.875rem;">JPEG or PNG, max 5MB each</p>
+            <input type="file" id="photos" name="photos" multiple accept="image/jpeg,image/png" style="display: none;">
+          </div>
+          <div id="photoGallery" class="photo-gallery"></div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-primary btn-block">Submit Report</button>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 DR Ambedkar Institute of Technology, Bengaluru. All rights reserved.</p>
+  </footer>
+
+  <script type="module" src="/js/report.js"></script>
+</body>
+</html>
